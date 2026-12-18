@@ -1338,6 +1338,15 @@ function WorkoutTracker({ workouts, log = {}, onLogChange, openOnMount = false, 
   const recommendedIdx = firstIncompleteWorkout(completedWorkouts, workouts.length)
   const recommendedFocus = focusByIndex[recommendedIdx] || null
 
+  // A plan where every session trains the same thing -- three full body days, say --
+  // has no "better pick today", so the back to back warning below is advice the
+  // member cannot act on. Their recovery comes from the rest days between sessions,
+  // not from rotating focus. Split plans are unaffected.
+  const singleFocusPlan = useMemo(() => {
+    const named = focusByIndex.filter(Boolean)
+    return named.length > 1 && new Set(named).size === 1
+  }, [focusByIndex])
+
   // What was trained most recently, for the back to back note. completedWorkouts
   // holds no order or timestamps and history is only written when weights were
   // logged, so neither can answer this; sessionLog is appended on completion.
@@ -1830,7 +1839,7 @@ function WorkoutTracker({ workouts, log = {}, onLogChange, openOnMount = false, 
           // plan's own next session is still marked, but any of them can start.
           const isRecommended = index === recommendedIdx && !isDone
           const focus = focusByIndex[index]
-          const repeatsRecentFocus = !isDone && sameFocusFamily(focus, lastFocus?.focus)
+          const repeatsRecentFocus = !isDone && !singleFocusPlan && sameFocusFamily(focus, lastFocus?.focus)
           return (
             <div key={`${workout.title}-${index}`}
               className={`rounded-lg border p-4 transition ${
